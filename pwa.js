@@ -1,6 +1,6 @@
 // Home Screen install and offline use. Only the hosted copy has this file.
 {
-const PV='3.1'; // same number as V in sw.js
+const PV='3.2'; // same number as V in sw.js
 const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const lone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let ask=null;
@@ -14,8 +14,8 @@ async function update(b,done){const t=U();b.disabled=true;b.textContent=t.w;cons
   if(w){b.innerHTML=`<span style="display:grid;gap:6px;width:100%"><span>${t.g} <b dir="ltr">0%</b></span><span style="height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:block"><span style="display:block;height:100%;width:0;background:var(--ok);transition:width .2s"></span></span></span>`;
    const n=b.querySelector('b'),bar=b.querySelector('span span:last-child span');navigator.serviceWorker.addEventListener('message',e=>{const p=e.data?.nafasi;if(p>=0){n.textContent=p+'%';bar.style.width=p+'%'}});await new Promise((ok,no)=>{const f=()=>w.state==='activated'?ok():w.state==='redundant'&&no();w.addEventListener('statechange',f);f()});return location.reload()}
   if(!(await have()).includes(PV))return location.reload();end(t.l)}catch{end(t.o)}}
-// the same thing as a small reload button at the top of the first page
-const quick=()=>{const h=document.querySelector('.home header')||document.querySelector('header:has(+.home)')||(document.querySelector('.home')&&document.querySelector('#app header'));if(!h||h.querySelector('#upq'))return;const b=document.createElement('button');b.id='upq';b.innerHTML=ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6');b.setAttribute('aria-label',U().u);b.title=U().u;b.onclick=()=>{if(document.getElementById('upm'))return;const m=document.createElement('div');m.id='upm';m.setAttribute('role','status');document.body.append(m);update(m,()=>m.remove())};h.prepend(b)};
+// the same thing as a small labelled button on the first page's picture
+const quick=()=>{const h=document.querySelector('.home .pic');if(!h||h.querySelector('#upq'))return;const b=document.createElement('button');b.id='upq';b.innerHTML=ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6')+(lang()==='ar'?'تحديث':'Update');b.setAttribute('aria-label',U().u);b.title=U().u;b.onclick=()=>{if(document.getElementById('upm'))return;const m=document.createElement('div');m.id='upm';m.setAttribute('role','status');document.body.append(m);update(m,()=>m.remove())};h.append(b)};
 const upd=()=>{const l=document.querySelector('.hub');if(!l||l.querySelector('#upd'))return;const t=U(),d=document.createElement('div');d.id='upd';d.style.cssText='display:grid;gap:4px;text-align:center;font-size:15px;color:var(--soft)';d.innerHTML=`<button class="ghost" style="width:100%;color:var(--ink);font-size:18px">${ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6')}${t.u}</button><span>${t.v}${PV}</span>`;d.firstChild.onclick=e=>update(e.currentTarget);l.append(d)};
 // ---------- welcome page: how to install, shown to everyone who opens the link in a browser ----------
 const G={share:ic('M12,15V3M8,7l4,-4 4,4M7,10H5v11h14V10h-2'),plus:ic('M5,4h14v16H5zM12,8v8M8,12h8'),dots:ic('M12,5v.01M12,12v.01M12,19v.01'),ok:ic('M5,13l5,5L20,7'),tap:'<img src="icon-192.png" alt="" width="44" height="44" style="border-radius:11px">',lines:ic('M4,6h16M4,12h16M4,18h16')};
