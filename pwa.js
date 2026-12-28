@@ -1,12 +1,10 @@
 // Home Screen install and offline use. Only the hosted copy has this file.
 {
-const PV='1.6'; // same number as V in sw.js
+const PV='1.7'; // same number as V in sw.js
 const lone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let ask=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{}); // ask the browser to keep the family's recordings
-const T=()=>document.documentElement.lang==='ar'?{b:'ثبّت التطبيق على الهاتف',h:'يفتح كأي تطبيق، وبدون إنترنت أيضًا.',i:['اضغط زر المشاركة في Safari.','اختر «إضافة إلى الشاشة الرئيسية».','اضغط «إضافة»، ثم افتح أيقونة نَفَسي الجديدة.'],a:['اضغط النقاط الثلاث في أعلى Chrome.','اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت».','افتح أيقونة نَفَسي الجديدة.'],n:'ثبّته قبل إدخال بيانات طفلك: على iPhone قد لا تنتقل البيانات إلى الأيقونة.'}
- :{b:'Install the app on this phone',h:'It opens like any app, also without internet.',i:['Tap the Share button in Safari.','Choose “Add to Home Screen”.','Tap “Add”, then open the new Nafasi icon.'],a:['Tap the three dots at the top of Chrome.','Choose “Add to Home screen” or “Install”.','Open the new Nafasi icon.'],n:'Install it before entering your child’s details: on iPhone they may not carry over to the icon.'};
 // update button: fetch the newest copy now and reopen with it
 const U=()=>document.documentElement.lang==='ar'?{u:'تحديث التطبيق',w:'نبحث عن تحديث…',g:'ننزّل النسخة الجديدة…',l:'لديك أحدث نسخة',o:'لا يوجد إنترنت. حاول لاحقًا.',v:'النسخة '}:{u:'Update the app',w:'Checking…',g:'Downloading the new version…',l:'You have the latest version',o:'No internet. Try again later.',v:'Version '};
 const have=async()=>(await caches.keys()).filter(k=>k.startsWith('nafasi-')).map(k=>k.slice(7));
@@ -15,12 +13,34 @@ async function update(b){const t=U();b.disabled=true;b.textContent=t.w;const end
   if(w){b.textContent=t.g;await new Promise((ok,no)=>{const f=()=>w.state==='activated'?ok():w.state==='redundant'&&no();w.addEventListener('statechange',f);f()});return location.reload()}
   if(!(await have()).includes(PV))return location.reload();end(t.l)}catch{end(t.o)}}
 const upd=()=>{const l=document.querySelector('.home .low')||document.querySelector('.adult');if(!l||l.querySelector('#upd'))return;const t=U(),d=document.createElement('div');d.id='upd';d.style.cssText='display:grid;gap:4px;text-align:center;font-size:15px;color:var(--soft)';d.innerHTML=`<button class="ghost" style="width:100%;color:var(--ink);font-size:18px">${t.u}</button><span>${t.v}${PV}</span>`;d.firstChild.onclick=e=>update(e.currentTarget);l.append(d)};
-// both phones are always listed, with this phone's steps first
-const X=()=>document.documentElement.lang==='ar'?{i:'آيفون وآيباد (Safari)',a:'أندرويد (Chrome)',s:'في متصفح سامسونج: اضغط الخطوط الثلاثة في الأسفل، ثم «إضافة الصفحة إلى» ثم «الشاشة الرئيسية».',b:'تثبيت الآن'}:{i:'iPhone and iPad (Safari)',a:'Android (Chrome)',s:'In Samsung Internet: tap the three lines at the bottom, then “Add page to”, then “Home screen”.',b:'Install now'};
-const add=()=>{const w=document.querySelector('.home .low');if(lone||!w||w.querySelector('#inst'))return;const t=T(),x=X(),d=document.createElement('details');d.id='inst';
- const ol=l=>`<ol>${l.map(y=>`<li>${y}</li>`).join('')}</ol>`,h=y=>`<p style="padding-bottom:4px"><b>${y}</b></p>`,I=h(x.i)+ol(t.i)+`<p>${t.n}</p>`,A=h(x.a)+`<p id="ask" hidden><button class="go" style="width:100%">${x.b}</button></p>`+ol(t.a)+`<p>${x.s}</p>`;
- d.innerHTML=`<summary>${t.b}</summary><p>${t.h}</p>${ios?I+A:A+I}`;d.querySelector('#ask').hidden=!ask;
- d.querySelector('#ask button').onclick=async()=>{if(!ask)return;const a=ask;ask=null;a.prompt();if((await a.userChoice).outcome==='accepted')d.remove();else d.querySelector('#ask').hidden=true};w.append(d)};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;const q=document.querySelector('#ask');if(q)q.hidden=false});
+// ---------- welcome page: how to install, shown to everyone who opens the link in a browser ----------
+const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+const G={share:ic('M12,15V3M8,7l4,-4 4,4M7,10H5v11h14V10h-2'),plus:ic('M5,4h14v16H5zM12,8v8M8,12h8'),dots:ic('M12,5v.01M12,12v.01M12,19v.01'),ok:ic('M5,13l5,5L20,7'),tap:'<img src="icon-192.png" alt="" width="44" height="44" style="border-radius:11px">',lines:ic('M4,6h16M4,12h16M4,18h16')};
+const TX={ar:{h:'ضع نَفَسي على هاتفك',p:'ثلاث خطوات فقط، ثم يفتح كأي تطبيق، وبدون إنترنت أيضًا.',ios:'آيفون',and:'أندرويد',
+  i:[[G.share,'اضغط زر المشاركة','في شريط Safari. إن لم تجده، فاضغط النقاط الثلاث أولًا.'],[G.plus,'اختر «إضافة إلى الشاشة الرئيسية»','مرّر القائمة إلى الأسفل إن لم تظهر.'],[G.ok,'اضغط «إضافة»','ستظهر أيقونة نَفَسي بين تطبيقاتك.'],[G.tap,'افتح الأيقونة الجديدة','افتحها أول مرة مع الإنترنت، ثم أدخل بيانات طفلك فيها.']],
+  a:[[G.dots,'اضغط النقاط الثلاث','في أعلى Chrome. في متصفح سامسونج: الخطوط الثلاثة في الأسفل.'],[G.plus,'اختر «إضافة إلى الشاشة الرئيسية»','قد يكون اسمها «تثبيت التطبيق».'],[G.ok,'اضغط «تثبيت» أو «إضافة»','ستظهر أيقونة نَفَسي بين تطبيقاتك.'],[G.tap,'افتح الأيقونة الجديدة','افتحها أول مرة مع الإنترنت.']],
+  n:'فتحت الرابط من واتساب أو إنستغرام؟ افتحه أولًا في Safari على آيفون أو Chrome على أندرويد.',b:'تثبيت الآن',c:'المتابعة بدون تثبيت',d:'تم التثبيت! افتح أيقونة نَفَسي من شاشة هاتفك.',again:'كيف أثبّت التطبيق؟'},
+ en:{h:'Put Nafasi on your phone',p:'A few quick steps. Then it opens like any app, also without internet.',ios:'iPhone',and:'Android',
+  i:[[G.share,'Tap the Share button','In the Safari bar. If you don’t see it, tap the three dots first.'],[G.plus,'Choose “Add to Home Screen”','Scroll down the list if it isn’t showing.'],[G.ok,'Tap “Add”','The Nafasi icon appears with your apps.'],[G.tap,'Open the new icon','Use internet the first time, then enter your child’s details there.']],
+  a:[[G.dots,'Tap the three dots','At the top of Chrome. In Samsung Internet: the three lines at the bottom.'],[G.plus,'Choose “Add to Home screen”','It may be called “Install app”.'],[G.ok,'Tap “Install” or “Add”','The Nafasi icon appears with your apps.'],[G.tap,'Open the new icon','Use internet the first time.']],
+  n:'Opened this from WhatsApp or Instagram? Open it in Safari on iPhone or Chrome on Android first.',b:'Install now',c:'Continue without installing',d:'Installed! Open the Nafasi icon on your phone.',again:'How do I install the app?'}};
+TX.ar.p='خطوات بسيطة، ثم يفتح كأي تطبيق، وبدون إنترنت أيضًا.';
+const css=document.createElement('style');css.textContent=`#land{position:fixed;inset:0;z-index:9;overflow:auto;background:#5cc0e4;color:#2a1a22}#land .in{max-width:520px;margin:auto;padding:14px 16px 32px;display:grid;gap:14px}#land .bar{display:flex;gap:8px;justify-content:center}#land .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#ffffff80;border-radius:20px;padding:5px;flex:1}#land .seg button{min-height:46px;border-radius:16px;font-weight:700}#land .seg button[aria-pressed=true]{background:#fff;box-shadow:0 2px 0 #0000001f}#land .hd{display:grid;justify-items:center;text-align:center;gap:6px}#land .hd img{border-radius:26px;box-shadow:0 5px 0 #00000026}#land ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:n}#land li{counter-increment:n;display:grid;grid-template-columns:36px minmax(0,1fr) 52px;gap:12px;align-items:center;background:#fff;border-radius:22px;padding:12px 14px}#land li::before{content:counter(n);width:36px;height:36px;border-radius:50%;background:#a8243a;color:#fff;font-weight:800;display:grid;place-items:center;font-size:19px}#land li b{display:block;font-size:19px;line-height:1.25}#land li span{font-size:16px;line-height:1.35;color:#5d4a54}#land li i{width:52px;height:52px;border-radius:14px;background:#fff0dc;color:#a8243a;display:grid;place-items:center}#land .note{background:#fff0b8;border-radius:18px;padding:12px 14px;font-size:16px;line-height:1.4}#land .cont{min-height:52px;font-weight:700;text-decoration:underline;text-underline-offset:4px}`;document.head.append(css);
+let os=ios?'i':'a',done=false;const lang=()=>document.documentElement.lang==='en'?'en':'ar';
+const land=()=>{let l=document.getElementById('land');if(!l){l=document.createElement('div');l.id='land';document.body.append(l);document.getElementById('app').inert=true;
+  l.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const {l:to,o,x}=b.dataset;
+   if(to&&to!==lang()){document.querySelector('#app [data-a=lang]')?.click();land()} if(o){os=o;land()}
+   if(x==='go'&&ask){const a=ask;ask=null;a.prompt();await a.userChoice;land()}
+   if(x==='skip'){try{sessionStorage.setItem('nafasi-skip','1')}catch{}document.getElementById('app').inert=false;l.remove()}}}
+ const t=TX[lang()];l.innerHTML=`<div class="in"><div class="bar"><div class="seg">${[['ar','العربية'],['en','English']].map(([k,n])=>`<button data-l="${k}" lang="${k}" aria-pressed="${lang()===k}">${n}</button>`).join('')}</div></div>
+ <div class="hd"><img src="icon-192.png" alt="" width="104" height="104"><h1>${t.h}</h1><p>${t.p}</p></div>${done?`<p class="note"><b>${t.d}</b></p>`:''}
+ <div class="bar"><div class="seg">${[['i',t.ios],['a',t.and]].map(([k,n])=>`<button data-o="${k}" aria-pressed="${os===k}">${n}</button>`).join('')}</div></div>
+ ${ask&&os==='a'?`<button class="go" data-x="go" style="--c:#a8243a;--d:#7c1428">${t.b}</button>`:''}<ol>${t[os].map(([g,b,s])=>`<li><div><b>${b}</b><span>${s}</span></div><i>${g}</i></li>`).join('')}</ol><p class="note">${t.n}</p><button class="cont" data-x="skip">${t.c}</button></div>`};
+addEventListener('appinstalled',()=>{done=true;if(document.getElementById('land'))land()});
+// after "continue", a button on the first page brings the guide back
+const add=()=>{const w=document.querySelector('.home .low');if(lone||!w||w.querySelector('#inst'))return;const b=document.createElement('button');b.id='inst';b.className='ghost';b.textContent=TX[lang()].again;b.onclick=()=>{land();document.getElementById('land').scrollTop=0};w.append(b)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(document.getElementById('land'))land()});
 const mo=new MutationObserver(()=>{add();upd()});mo.observe(document.getElementById('app'),{childList:true});add();upd();
+let skip=false;try{skip=!!sessionStorage.getItem('nafasi-skip')}catch{}
+if(!lone&&!skip)land();
 }
