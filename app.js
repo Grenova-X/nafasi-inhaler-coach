@@ -9,7 +9,7 @@ const DEFC={rel:'#1d74d8',pre:'#ef6a1f',com:'#c62a5c'};
 const BLANK=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'',who:'boy',look:{},coach:'f',inh:[],...DEF,cName:'',cTel:'',dName:'',dTel:'',plan:'',trig:[]});
 const KF=Object.keys(BLANK()), pickKid=()=>Object.fromEntries(KF.map(k=>[k,C[k]]));
 // C holds the shared settings plus everything about the child being shown; the other children wait in C.kids
-const C=load('nafasi',{lang:'ar',voice:true,family:true,practice:false,med:null,dev:null,puffs:1,inhId:null,cur:0,kids:null,...BLANK()});
+const C=load('nafasi',{lang:'ar',voice:true,speed:1,family:true,practice:false,med:null,dev:null,puffs:1,inhId:null,cur:0,kids:null,...BLANK()});
 const LOG=load('nafasi-log',{l:[]});
 if(!C.kids){ // first run of this version: carry over what an earlier version saved
   if(C.used&&C.med&&C.dev&&!C.inh.length){C.inhId='i1';C.inh=[{id:'i1',med:C.med,dev:C.dev,puffs:C.puffs,col:DEFC[C.med],am:false,pm:false,label:''}]}
@@ -33,6 +33,12 @@ const set=()=>C.lang==='en'?'en':girl()?'ar-f':'ar-m';
 function wake(){ if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A()} if(ac.state!=='running')ac.resume().catch(()=>{}); const k=C.coach+'-'+set(); if(!bufs[k]&&!loading[k])loading[k]=fetch(`voice-${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>bufs[k]=b).catch(()=>{delete loading[k]}); return loading[k]}
 let tok=0;
 function hush(){tok++;try{src&&src.stop()}catch{}src=null}
+// coach speed: stretches a line without changing the voice's pitch (overlap-add with best-match search)
+const SLOW={}, rate=id=>!S&&(id in TEXT.steps||/^(name|c_done|c_finish)$/.test(id))?C.speed:1; // breathing cues and counting stay in time
+function stretch(b,a,d,v,key){if(SLOW[key])return SLOW[key];const sr=b.sampleRate,x=b.getChannelData(0).subarray(a*sr|0,Math.min(b.length,(a+d)*sr|0)),N=(sr*.04|0)&~1,H=N/2,K=sr*.01|0,L=Math.ceil(x.length/v)+N,y=new Float32Array(L),w=Float32Array.from({length:N},(_,n)=>.5-.5*Math.cos(2*Math.PI*n/N));let p=0;
+  for(let k=0;k*H+N<L;k++){let q=Math.round(k*H*v);if(k){let top=-1e9,at=q;for(let c=Math.max(0,q-K);c<=q+K&&c+N<x.length;c+=3){let m=0;for(let n=0;n<H;n+=4)m+=x[c+n]*(x[p+H+n]||0);if(m>top){top=m;at=c}}q=at}if(q+N>x.length)break;for(let n=0;n<N;n++)y[k*H+n]+=x[q+n]*w[n];p=q}
+  const o=ac.createBuffer(1,L,sr);o.copyToChannel(y,0);return SLOW[key]=o}
+const speak=(b,a,d,id,key)=>{const v=rate(id);if(v===1)return play(b,a,d);const o=stretch(b,a,d,v,key+v);play(o,0,o.duration)};
 const play=(b,a,d)=>{src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0,a,d)};
 /* family recordings: kept in this browser, one per line, child and language */
 let FAM={};
@@ -47,8 +53,8 @@ const nameKey=()=>{const n=plainName(C.name);if(typeof VNAMES==='undefined'||!n)
 const nbuf={},nload={};const names=()=>{const c=C.coach;return nload[c]??=fetch(`voice-${c}-names.mp3`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>nbuf[c]=b).catch(()=>{delete nload[c]})};
 const clip=id=>VOICE[C.coach]?.[set()]?.[id], dur=id=>(C.family&&FAM[fk(id)]?FAM[fk(id)].d.length/FAM[fk(id)].r:clip(id)?.[1])||0;
 async function say(id){ hush(); if(!C.voice)return; const my=tok,k=C.coach+'-'+set(),p=wake(); if(!ac)return; const f=fam(id); if(f)return play(f,0,f.duration);
-  const nk=id==='name'&&C.lang==='ar'&&nameKey(); if(nk){if(!nbuf[C.coach])await names();if(my!==tok)return;const q=VNAMES[C.coach][nk];if(nbuf[C.coach])return play(nbuf[C.coach],Math.max(0,q[0]-.04),q[1]+.12)}
-  if(id==='name')id='c_done'; if(!bufs[k])await p; if(my!==tok||!bufs[k]||!clip(id))return; const [a,d]=clip(id); play(bufs[k],Math.max(0,a-.04),d+.12)}
+  const nk=id==='name'&&C.lang==='ar'&&nameKey(); if(nk){if(!nbuf[C.coach])await names();if(my!==tok)return;const q=VNAMES[C.coach][nk];if(nbuf[C.coach])return speak(nbuf[C.coach],Math.max(0,q[0]-.04),q[1]+.12,'name',C.coach+nk)}
+  if(id==='name')id='c_done'; if(!bufs[k])await p; if(my!==tok||!bufs[k]||!clip(id))return; const [a,d]=clip(id); speak(bufs[k],Math.max(0,a-.04),d+.12,id,k+id)}
 function tone(f,t=.18,v=.12,w=0){if(!ac||!C.voice)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.02);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+t+.05)}
 const chime=()=>[660,880,1100].forEach((f,k)=>tone(f,.3,.12,k*.12));
 let lock=null; const awake=async on=>{try{if(on&&!lock)lock=await navigator.wakeLock.request('screen');if(!on&&lock){lock.release();lock=null}}catch{}};
@@ -93,6 +99,7 @@ me(){
   ${sw('fav',FAVS.map(f=>f[1]),C.look.fav??(girl()?1:0),L('لوني المفضل','My favourite colour'))}${sw('skin',SKINS.map(f=>f[0]),C.look.skin??1,L('لون البشرة','Skin colour'))}
   ${tg('glasses',!!C.look.glasses,L('ألبس نظارة','I wear glasses'))}${girl()?tg('scarf',C.look.scarf!==false,L('ألبس حجابًا','I wear a headscarf')):''}
   <div><h2>${L('من يدرّبك؟','Who is your coach?')}</h2><div class="who" style="margin-top:8px">${[['f',L('المدرّبة','Woman')],['m',L('المدرّب','Man')]].map(([k,l])=>`<button data-a="coach" data-v="${k}" aria-pressed="${C.coach===k}">${I.von}${l}</button>`).join('')}</div></div>
+  ${speedBox()}
   <div class="row"><button class="go" data-a="medone">${C.inh.length?L('حفظ','Save'):L('التالي','Next')}${I.next}</button></div></div></div>`)},
 inh(){
   const x=D,t=tx(TEXT.meds[x.med]),mx=x.dev==='twist'||x.dev==='disc'?2:x.med==='rel'?10:4; x.puffs=Math.min(x.puffs,mx); const old=C.inh.some(y=>y.id===x.id), tg=(k,l)=>`<button class="sw" role="switch" aria-checked="${!!x[k]}" data-a="dt" data-k="${k}">${k==='am'?I.sun:I.moon}<b>${l}</b><i></i></button>`;
@@ -149,7 +156,7 @@ adult(){
   <label class="fld">${L('خطة الطبيب عند ضيق النفس','The doctor’s plan for breathing trouble')}<textarea id="plan" data-f="plan" rows="3" maxlength="600">${esc(C.plan)}</textarea><small>${L('تظهر هذه البيانات في صفحة «ضيق نفس؟»، وتبقى على هذا الجهاز فقط.','These appear on the “Can’t breathe?” page and stay on this device only.')}</small></label>
   <div><h2>${L('ما الذي يثير الربو عنده؟','What sets off their asthma?')}</h2><div class="chips">${Object.keys(TRIG).map(k=>`<button data-a="trig" data-v="${k}" aria-pressed="${C.trig.includes(k)}">${L(...TRIG[k])}</button>`).join('')}</div></div>
   <h2>${L('الأطفال','Children')}</h2><div class="kids">${C.kids.map((k,n)=>`<button data-a="kid" data-v="${n}" aria-pressed="${n===C.cur}">${esc((n===C.cur?C:k).name)||L('طفل ','Child ')+(n+1)}</button>`).join('')}${C.kids.length<6?`<button data-a="kidadd">${I.plus}${L('إضافة طفل','Add a child')}</button>`:''}</div>
-  <h2>${L('الصوت','Voice')}</h2><div class="row" style="margin:0"><button class="ghost" style="flex:1" data-a="sample">${I.von}${L('اسمع المدرب','Hear the coach')}</button><button class="ghost" style="flex:1" data-a="studio">${I.mic}${L('صوت العائلة','Family voice')}</button></div>
+  <h2>${L('الصوت','Voice')}</h2><div class="row" style="margin:0"><button class="ghost" style="flex:1" data-a="sample">${I.von}${L('اسمع المدرب','Hear the coach')}</button><button class="ghost" style="flex:1" data-a="studio">${I.mic}${L('صوت العائلة','Family voice')}</button></div>${speedBox()}
   <h2>${L('إعدادات التوقيت','Timing settings')}</h2>${num('breaths',L('عدد الأنفاس لكل بخة','Breaths per puff'),L('مع الأنبوبة والتنفس العادي','Spacer with normal breathing'),4,10,1)}${num('pace',L('ثوانٍ لكل نفس','Seconds per breath'),L('شهيق ثم زفير. أقل للصغار','In and out together. Lower for little ones'),2,6,1)}${num('hold',L('ثواني حبس النفس','Breath hold, in seconds'),L('بقدر ما يرتاح الطفل','As long as is comfortable'),5,10,1)}${num('wait',L('ثواني الانتظار بين البخات','Wait between puffs, in seconds'),'30–60',30,60,10)}
   <button class="sw" role="switch" aria-checked="${C.tech==='hold'}" data-a="tech"><span><b>${L('نفس واحد عميق مع الحبس','One deep breath and hold')}</b><small>${L('بدل التنفس العادي، مع أنبوبة الفوهة أو الأنبوبة الكبيرة','Instead of normal breaths, with the mouthpiece or big spacer')}</small></span><i></i></button>
   <button class="ghost" data-a="reset">${I.reset}${L('إعادة الإعدادات الأصلية','Reset to defaults')}</button>
@@ -181,12 +188,13 @@ const TRIG={dust:['الغبار','Dust'],bukhoor:['البخور واللبان',
 const fld=(k,l,ph='',ty='text')=>`<label class="fld">${l}<input id="${k}" data-f="${k}" type="${ty}" maxlength="40" autocomplete="off" value="${esc(C[k])}" placeholder="${esc(ph)}"${ty==='tel'?' dir="ltr"':''}></label>`;
 const telBtn=(n,t)=>{const d=String(t||'').replace(/[^\d+]/g,'');return d.length>2?`<a class="call" href="tel:${d}"><span>${L('اتصل: ','Call: ')}${esc(n)}</span><b style="font-size:26px">${esc(t)}</b></a>`:''};
 const myRel=()=>{const x=C.inh.find(y=>y.med==='rel');return x?`<div class="last rel" style="cursor:default">${mini(x.dev,'rel',BOX[x.dev],x.col)}<span><b>${L('هذا هو البخاخ المُسعِف','This is the reliever')}</b>${esc(x.label)||L('استخدموه الآن','Use this one now')}</span></div>`:''};
+const speedBox=()=>`<div><h2>${L('سرعة كلام المدرّب','How fast should the coach talk?')}</h2><div class="who three" style="margin-top:8px">${[[.8,L('بطيء','Slow')],[1,L('عادي','Normal')],[1.2,L('سريع','Fast')]].map(([v,l])=>`<button data-a="speed" data-v="${v}" aria-pressed="${C.speed===v}">${l}</button>`).join('')}</div></div>`;
 let confirmW=false;
 const secWord2=n=>C.lang==='ar'?`${n} ثانية`:`${n} seconds`;
 
 /* ---------- small timers ---------- */
 let sc=null;
-function shakeCount(){let n=0;const at=C.voice?dur('shake')*1000+500:900;const f=()=>{const e=$('#cnt');if(!e||n>=5)return;n++;e.textContent=n;say('n'+n);sc=setTimeout(f,1000)};sc=setTimeout(f,at)}
+function shakeCount(){let n=0;const at=C.voice?dur('shake')/(C.family&&FAM[fk('shake')]?1:C.speed)*1000+500:900;const f=()=>{const e=$('#cnt');if(!e||n>=5)return;n++;e.textContent=n;say('n'+n);sc=setTimeout(f,1000)};sc=setTimeout(f,at)}
 function waiting(){const T=(C.practice?5:C.wait)*1000,t0=performance.now();awake(true);const f=()=>{const r=$('#ring'),e=$('#secs'),left=Math.max(0,T-(performance.now()-t0));if(!r)return;r.setAttribute('stroke-dashoffset',314.2*(1-left/T));e.textContent=left?Math.ceil(left/1000):'✓';if(left)waitT=setTimeout(f,120);else{$('#nx').disabled=false;chime()}};f()}
 function stopAll(){recEnd(false);clearTimeout(waitT);clearTimeout(sc);if(S){cancelAnimationFrame(S.raf);S=null}hush();awake(false)}
 
@@ -249,7 +257,7 @@ const A={
   ddel(){if(!confirmW){confirmW=true;return keep()}C.inh=C.inh.filter(y=>y.id!==D.id);C.inhId=null;save();go('home')},
   kid(b){save();Object.assign(C,BLANK(),C.kids[C.cur=+b.dataset.v],{inhId:null,med:null});save();go('home')}, kidadd(){save();Object.assign(C,BLANK(),{inhId:null,med:null});C.cur=C.kids.length;save();go('me')},
   trig(b){const v=b.dataset.v;C.trig=C.trig.includes(v)?C.trig.filter(x=>x!==v):[...C.trig,v];save();keep()},
-  sample(){say('sit')}, coach(b){C.coach=b.dataset.v;save();keep();say('sit')}, studio(){go('studio')}, hear(b){if(!REC)say(b.dataset.v)}, rec(b){if(REC){if(REC.id===b.dataset.v)recEnd(true);return}recStart(b)}, famon(){C.family=!C.family;save();keep()}, recdel(b){const k=fk(b.dataset.v);delete FAM[k];idb('readwrite',s=>s.delete(k)).catch(()=>{});keep()},
+  sample(){say('sit')}, speed(b){C.speed=+b.dataset.v;save();keep();say('sit')}, coach(b){C.coach=b.dataset.v;save();keep();say('sit')}, studio(){go('studio')}, hear(b){if(!REC)say(b.dataset.v)}, rec(b){if(REC){if(REC.id===b.dataset.v)recEnd(true);return}recStart(b)}, famon(){C.family=!C.family;save();keep()}, recdel(b){const k=fk(b.dataset.v);delete FAM[k];idb('readwrite',s=>s.delete(k)).catch(()=>{});keep()},
   prac(){C.practice=!C.practice;save();keep()},
   begin(){steps=plan();i=0;pressed={};sess=Date.now();C.used=true;save();go('step')},
   next(){if(i<steps.length-1){i++;go('step')}else go('finish')}, prev(){if(i>0){i--;go('step')}},
