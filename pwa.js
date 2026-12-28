@@ -1,17 +1,18 @@
 // Home Screen install and offline use. Only the hosted copy has this file.
 {
-const PV='1.8'; // same number as V in sw.js
+const PV='1.9'; // same number as V in sw.js
 const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const lone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let ask=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{}); // ask the browser to keep the family's recordings
 // update button: fetch the newest copy now and reopen with it
-const U=()=>document.documentElement.lang==='ar'?{u:'تحديث التطبيق',w:'نبحث عن تحديث…',g:'ننزّل النسخة الجديدة…',l:'لديك أحدث نسخة',o:'لا يوجد إنترنت. حاول لاحقًا.',v:'النسخة '}:{u:'Update the app',w:'Checking…',g:'Downloading the new version…',l:'You have the latest version',o:'No internet. Try again later.',v:'Version '};
+const U=()=>document.documentElement.lang==='ar'?{u:'تحديث التطبيق',w:'نبحث عن تحديث…',g:'ننزّل النسخة الجديدة',l:'لديك أحدث نسخة',o:'لا يوجد إنترنت. حاول لاحقًا.',v:'النسخة '}:{u:'Update the app',w:'Checking…',g:'Downloading',l:'You have the latest version',o:'No internet. Try again later.',v:'Version '};
 const have=async()=>(await caches.keys()).filter(k=>k.startsWith('nafasi-')).map(k=>k.slice(7));
 async function update(b){const t=U();b.disabled=true;b.textContent=t.w;const end=x=>{b.textContent=x;setTimeout(()=>{b.innerHTML=ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6')+U().u;b.disabled=false},3500)};
  try{const g=await navigator.serviceWorker.getRegistration();if(!g)return location.reload();await g.update();const w=g.installing||g.waiting;
-  if(w){b.textContent=t.g;await new Promise((ok,no)=>{const f=()=>w.state==='activated'?ok():w.state==='redundant'&&no();w.addEventListener('statechange',f);f()});return location.reload()}
+  if(w){b.innerHTML=`<span style="display:grid;gap:6px;width:100%"><span>${t.g} <b dir="ltr">0%</b></span><span style="height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:block"><span style="display:block;height:100%;width:0;background:var(--ok);transition:width .2s"></span></span></span>`;
+   const n=b.querySelector('b'),bar=b.querySelector('span span:last-child span');navigator.serviceWorker.addEventListener('message',e=>{const p=e.data?.nafasi;if(p>=0){n.textContent=p+'%';bar.style.width=p+'%'}});await new Promise((ok,no)=>{const f=()=>w.state==='activated'?ok():w.state==='redundant'&&no();w.addEventListener('statechange',f);f()});return location.reload()}
   if(!(await have()).includes(PV))return location.reload();end(t.l)}catch{end(t.o)}}
 const upd=()=>{const l=document.querySelector('.home .low')||document.querySelector('.adult');if(!l||l.querySelector('#upd'))return;const t=U(),d=document.createElement('div');d.id='upd';d.style.cssText='display:grid;gap:4px;text-align:center;font-size:15px;color:var(--soft)';d.innerHTML=`<button class="ghost" style="width:100%;color:var(--ink);font-size:18px">${ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6')}${t.u}</button><span>${t.v}${PV}</span>`;d.firstChild.onclick=e=>update(e.currentTarget);l.append(d)};
 // ---------- welcome page: how to install, shown to everyone who opens the link in a browser ----------
