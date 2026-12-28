@@ -32,7 +32,7 @@ a{color:inherit}
 .ghost{min-height:62px;min-width:62px;padding:8px 18px;border-radius:22px;background:var(--card);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;flex:none}[dir=rtl] .flip{transform:scaleX(-1)}
 .wide{width:100%;max-width:1040px;margin-inline:auto}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.aim{opacity:0}}
 </style>
 </head>
 <body>
@@ -102,7 +102,7 @@ details{border-radius:16px;background:var(--card);font-size:16px;line-height:1.4
 @keyframes blow{0%{transform:none;opacity:0}20%{opacity:1}100%{transform:translate(120px,-26px) scale(1.12);opacity:0}}.blow{animation:blow 2.1s linear infinite}
 @keyframes dock{0%{transform:translate(60px,60px)}45%,100%{transform:none}}.dock{animation:dock 3.4s cubic-bezier(.3,0,.2,1) infinite}
 @keyframes seal{0%,48%{opacity:0}58%,95%{opacity:1}100%{opacity:0}}.seal{animation:seal 3.4s infinite}
-@keyframes rib{0%,20%{transform:translateY(0)}45%{transform:translateY(-7px)}75%,100%{transform:translateY(0)}}.turn .rib{animation:rib 1.8s infinite}
+@keyframes docks{0%,12%{transform:translateX(62px)}50%,100%{transform:none}}.docks{animation:docks 3.6s cubic-bezier(.3,0,.2,1) infinite}@keyframes aim{0%,40%{opacity:1}52%,100%{opacity:0}}.aim{animation:aim 3.6s infinite}@keyframes seals{0%,50%{opacity:0}60%,96%{opacity:1}100%{opacity:0}}.seals{animation:seals 3.6s infinite}@keyframes rib{0%,20%{transform:translateY(0)}45%{transform:translateY(-7px)}75%,100%{transform:translateY(0)}}.turn .rib{animation:rib 1.8s infinite}
 @keyframes lever{0%,20%{transform:none}55%,90%{transform:translateX(44px)}}.lever{animation:lever 2.2s infinite}
 @keyframes spin{0%,15%{transform:none}60%,95%{transform:rotate(-105deg)}}.spin{animation:spin 2.6s infinite}.rev .spin{animation-direction:reverse}
 @keyframes spit{0%{transform:none;opacity:1}100%{transform:translate(120px,112px);opacity:.9}}.spit{animation:spit 1.2s cubic-bezier(.3,0,.8,.7) infinite}
