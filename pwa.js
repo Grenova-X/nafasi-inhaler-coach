@@ -1,6 +1,7 @@
 // Home Screen install and offline use. Only the hosted copy has this file.
 {
-const PV='1.7'; // same number as V in sw.js
+const PV='1.8'; // same number as V in sw.js
+const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const lone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let ask=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -8,13 +9,12 @@ navigator.storage?.persist?.().catch(()=>{}); // ask the browser to keep the fam
 // update button: fetch the newest copy now and reopen with it
 const U=()=>document.documentElement.lang==='ar'?{u:'تحديث التطبيق',w:'نبحث عن تحديث…',g:'ننزّل النسخة الجديدة…',l:'لديك أحدث نسخة',o:'لا يوجد إنترنت. حاول لاحقًا.',v:'النسخة '}:{u:'Update the app',w:'Checking…',g:'Downloading the new version…',l:'You have the latest version',o:'No internet. Try again later.',v:'Version '};
 const have=async()=>(await caches.keys()).filter(k=>k.startsWith('nafasi-')).map(k=>k.slice(7));
-async function update(b){const t=U();b.disabled=true;b.textContent=t.w;const end=x=>{b.textContent=x;setTimeout(()=>{b.textContent=U().u;b.disabled=false},3500)};
+async function update(b){const t=U();b.disabled=true;b.textContent=t.w;const end=x=>{b.textContent=x;setTimeout(()=>{b.innerHTML=ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6')+U().u;b.disabled=false},3500)};
  try{const g=await navigator.serviceWorker.getRegistration();if(!g)return location.reload();await g.update();const w=g.installing||g.waiting;
   if(w){b.textContent=t.g;await new Promise((ok,no)=>{const f=()=>w.state==='activated'?ok():w.state==='redundant'&&no();w.addEventListener('statechange',f);f()});return location.reload()}
   if(!(await have()).includes(PV))return location.reload();end(t.l)}catch{end(t.o)}}
-const upd=()=>{const l=document.querySelector('.home .low')||document.querySelector('.adult');if(!l||l.querySelector('#upd'))return;const t=U(),d=document.createElement('div');d.id='upd';d.style.cssText='display:grid;gap:4px;text-align:center;font-size:15px;color:var(--soft)';d.innerHTML=`<button class="ghost" style="width:100%;color:var(--ink);font-size:18px">${t.u}</button><span>${t.v}${PV}</span>`;d.firstChild.onclick=e=>update(e.currentTarget);l.append(d)};
+const upd=()=>{const l=document.querySelector('.home .low')||document.querySelector('.adult');if(!l||l.querySelector('#upd'))return;const t=U(),d=document.createElement('div');d.id='upd';d.style.cssText='display:grid;gap:4px;text-align:center;font-size:15px;color:var(--soft)';d.innerHTML=`<button class="ghost" style="width:100%;color:var(--ink);font-size:18px">${ic('M20,11a8,8 0 1 0 -2,6M20,5v6h-6')}${t.u}</button><span>${t.v}${PV}</span>`;d.firstChild.onclick=e=>update(e.currentTarget);l.append(d)};
 // ---------- welcome page: how to install, shown to everyone who opens the link in a browser ----------
-const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const G={share:ic('M12,15V3M8,7l4,-4 4,4M7,10H5v11h14V10h-2'),plus:ic('M5,4h14v16H5zM12,8v8M8,12h8'),dots:ic('M12,5v.01M12,12v.01M12,19v.01'),ok:ic('M5,13l5,5L20,7'),tap:'<img src="icon-192.png" alt="" width="44" height="44" style="border-radius:11px">',lines:ic('M4,6h16M4,12h16M4,18h16')};
 const TX={ar:{h:'ضع نَفَسي على هاتفك',p:'ثلاث خطوات فقط، ثم يفتح كأي تطبيق، وبدون إنترنت أيضًا.',ios:'آيفون',and:'أندرويد',
   i:[[G.share,'اضغط زر المشاركة','في شريط Safari. إن لم تجده، فاضغط النقاط الثلاث أولًا.'],[G.plus,'اختر «إضافة إلى الشاشة الرئيسية»','مرّر القائمة إلى الأسفل إن لم تظهر.'],[G.ok,'اضغط «إضافة»','ستظهر أيقونة نَفَسي بين تطبيقاتك.'],[G.tap,'افتح الأيقونة الجديدة','افتحها أول مرة مع الإنترنت، ثم أدخل بيانات طفلك فيها.']],
@@ -38,7 +38,7 @@ const land=()=>{let l=document.getElementById('land');if(!l){l=document.createEl
  ${ask&&os==='a'?`<button class="go" data-x="go" style="--c:#a8243a;--d:#7c1428">${t.b}</button>`:''}<ol>${t[os].map(([g,b,s])=>`<li><div><b>${b}</b><span>${s}</span></div><i>${g}</i></li>`).join('')}</ol><p class="note">${t.n}</p><button class="cont" data-x="skip">${t.c}</button></div>`};
 addEventListener('appinstalled',()=>{done=true;if(document.getElementById('land'))land()});
 // after "continue", a button on the first page brings the guide back
-const add=()=>{const w=document.querySelector('.home .low');if(lone||!w||w.querySelector('#inst'))return;const b=document.createElement('button');b.id='inst';b.className='ghost';b.textContent=TX[lang()].again;b.onclick=()=>{land();document.getElementById('land').scrollTop=0};w.append(b)};
+const add=()=>{const w=document.querySelector('.home .low');if(lone||!w||w.querySelector('#inst'))return;const b=document.createElement('button');b.id='inst';b.className='ghost';b.innerHTML=ic('M7,3h10v18H7zM11,18h2')+TX[lang()].again;b.onclick=()=>{land();document.getElementById('land').scrollTop=0};w.append(b)};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(document.getElementById('land'))land()});
 const mo=new MutationObserver(()=>{add();upd()});mo.observe(document.getElementById('app'),{childList:true});add();upd();
 let skip=false;try{skip=!!sessionStorage.getItem('nafasi-skip')}catch{}
