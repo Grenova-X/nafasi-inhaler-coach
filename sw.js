@@ -1,4 +1,4 @@
-const V = '1.2'; // raise this with every change, so phones fetch the new copy
+const V = '1.3'; // raise this with every change, so phones fetch the new copy
 const C = 'nafasi-' + V, F = ["./", "app.js", "art.js", "content.js", "fonts/baloo-arabic-500.woff2", "fonts/baloo-arabic-700.woff2", "fonts/baloo-arabic-800.woff2", "fonts/baloo-latin-500.woff2", "fonts/baloo-latin-700.woff2", "fonts/baloo-latin-800.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "names.js", "pwa.js", "voice-f-ar-f.mp3", "voice-f-ar-m.mp3", "voice-f-en.mp3", "voice-f-names.mp3", "voice-m-ar-f.mp3", "voice-m-ar-m.mp3", "voice-m-en.mp3", "voice-m-names.mp3", "voice.js"];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('nafasi-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));

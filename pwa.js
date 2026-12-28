@@ -1,6 +1,6 @@
 // Home Screen install and offline use. Only the hosted copy has this file.
 {
-const PV='1.2'; // same number as V in sw.js
+const PV='1.3'; // same number as V in sw.js
 const lone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let ask=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
