@@ -262,7 +262,7 @@ const A={
   both(){const x=C.inh.find(y=>y.med!=='rel');A.use({dataset:{v:x.id}})}
 };
 // redraw without losing the scroll position or the focused button
-function keep(){const y=scrollY,f=document.activeElement,q=f&&f.dataset.a&&`[data-a="${f.dataset.a}"]${f.dataset.k?`[data-k="${f.dataset.k}"]`:''}${f.dataset.v?`[data-v="${f.dataset.v}"]`:''}`;V[scr]();scrollTo(0,y);q&&$(q)?.focus({preventScroll:true})}
+function keep(){const y=scrollY,op=[...app.querySelectorAll('details')].map(d=>d.open),f=document.activeElement,q=f&&f.dataset.a&&`[data-a="${f.dataset.a}"]${f.dataset.k?`[data-k="${f.dataset.k}"]`:''}${f.dataset.v?`[data-v="${f.dataset.v}"]`:''}`;V[scr]();app.querySelectorAll('details').forEach((d,n)=>{if(n in op)d.open=op[n]});scrollTo(0,y);q&&$(q)?.focus({preventScroll:true})}
 function resume(){ // a puff that was already pressed must never be pressed twice
   if(back==='step'&&steps[i]?.id==='go'&&pressed[steps[i].n])pressed[steps[i].n]='done';go(back)}
 // anything typed is kept as it is typed
