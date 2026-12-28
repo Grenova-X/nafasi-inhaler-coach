@@ -1,6 +1,6 @@
 // Home Screen install and offline use. Only the hosted copy has this file.
 {
-const PV='1.5'; // same number as V in sw.js
+const PV='1.6'; // same number as V in sw.js
 const lone=matchMedia('(display-mode: standalone)').matches||navigator.standalone, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let ask=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -15,8 +15,12 @@ async function update(b){const t=U();b.disabled=true;b.textContent=t.w;const end
   if(w){b.textContent=t.g;await new Promise((ok,no)=>{const f=()=>w.state==='activated'?ok():w.state==='redundant'&&no();w.addEventListener('statechange',f);f()});return location.reload()}
   if(!(await have()).includes(PV))return location.reload();end(t.l)}catch{end(t.o)}}
 const upd=()=>{const l=document.querySelector('.home .low')||document.querySelector('.adult');if(!l||l.querySelector('#upd'))return;const t=U(),d=document.createElement('div');d.id='upd';d.style.cssText='display:grid;gap:4px;text-align:center;font-size:15px;color:var(--soft)';d.innerHTML=`<button class="ghost" style="width:100%;color:var(--ink);font-size:18px">${t.u}</button><span>${t.v}${PV}</span>`;d.firstChild.onclick=e=>update(e.currentTarget);l.append(d)};
-const add=()=>{const w=document.querySelector('.home .low');if(lone||!w||w.querySelector('#inst'))return;const t=T(),d=document.createElement('details');d.id='inst';d.innerHTML=`<summary>${t.b}</summary><p>${t.h}</p><ol>${(ios?t.i:t.a).map(x=>`<li>${x}</li>`).join('')}</ol>${ios?`<p>${t.n}</p>`:''}`;
- d.firstChild.addEventListener('click',async e=>{if(ask){e.preventDefault();const a=ask;ask=null;a.prompt();if((await a.userChoice).outcome==='accepted')d.remove()}});w.append(d)};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+// both phones are always listed, with this phone's steps first
+const X=()=>document.documentElement.lang==='ar'?{i:'آيفون وآيباد (Safari)',a:'أندرويد (Chrome)',s:'في متصفح سامسونج: اضغط الخطوط الثلاثة في الأسفل، ثم «إضافة الصفحة إلى» ثم «الشاشة الرئيسية».',b:'تثبيت الآن'}:{i:'iPhone and iPad (Safari)',a:'Android (Chrome)',s:'In Samsung Internet: tap the three lines at the bottom, then “Add page to”, then “Home screen”.',b:'Install now'};
+const add=()=>{const w=document.querySelector('.home .low');if(lone||!w||w.querySelector('#inst'))return;const t=T(),x=X(),d=document.createElement('details');d.id='inst';
+ const ol=l=>`<ol>${l.map(y=>`<li>${y}</li>`).join('')}</ol>`,h=y=>`<p style="padding-bottom:4px"><b>${y}</b></p>`,I=h(x.i)+ol(t.i)+`<p>${t.n}</p>`,A=h(x.a)+`<p id="ask" hidden><button class="go" style="width:100%">${x.b}</button></p>`+ol(t.a)+`<p>${x.s}</p>`;
+ d.innerHTML=`<summary>${t.b}</summary><p>${t.h}</p>${ios?I+A:A+I}`;d.querySelector('#ask').hidden=!ask;
+ d.querySelector('#ask button').onclick=async()=>{if(!ask)return;const a=ask;ask=null;a.prompt();if((await a.userChoice).outcome==='accepted')d.remove();else d.querySelector('#ask').hidden=true};w.append(d)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;const q=document.querySelector('#ask');if(q)q.hidden=false});
 const mo=new MutationObserver(()=>{add();upd()});mo.observe(document.getElementById('app'),{childList:true});add();upd();
 }
